@@ -1,0 +1,26 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { node: 22 }
+          - { node: 24 }
+          - { node: 24, with: 'jspdf@2.5.2 pdfkit@0.15.0' }
+          - { node: 24, with: 'jspdf@3.0.0 pdfkit@0.17.0' }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      - if: matrix.with
+        run: npm install --no-save ${{ matrix.with }}
+      - run: npm test
