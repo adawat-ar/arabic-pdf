@@ -1,6 +1,6 @@
 {
   "name": "arabic-pdf",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Correct Arabic, Persian and Urdu text in PDFs made with jsPDF and PDFKit: joined letters, right order, wrapping and tables",
   "type": "module",
   "sideEffects": false,
