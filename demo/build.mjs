@@ -9,3 +9,6 @@ await build({ entryPoints: { app: 'demo/app.js', 'pdf.worker': 'node_modules/pdf
 for (const f of ['cairo', 'tajawal', 'almarai', 'ibmplexsansarabic']) fs.copyFileSync(`test/fonts/${f}.ttf`, `${out}/fonts/${f}.ttf`);
 for (const f of ['ui.ttf', 'OFL.txt']) fs.copyFileSync(`demo/fonts/${f}`, `${out}/fonts/${f}`);
 fs.copyFileSync('demo/index.html', `${out}/index.html`);
+fs.mkdirSync(`${out}/article`);
+fs.copyFileSync('demo/article.html', `${out}/article/index.html`);
+fs.copyFileSync('demo/before-after.png', `${out}/article/before-after.png`);
