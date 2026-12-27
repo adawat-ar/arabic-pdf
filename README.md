@@ -1,6 +1,8 @@
 # arabic-pdf
 
-Correct Arabic, Persian and Urdu text in PDFs made with [jsPDF](https://github.com/parallax/jsPDF) and [PDFKit](https://github.com/foliojs/pdfkit).
+Correct Arabic, Persian and Urdu text in PDFs made with [jsPDF](https://github.com/parallax/jsPDF), [jspdf-autotable](https://github.com/simonbengtsson/jsPDF-AutoTable) and [PDFKit](https://github.com/foliojs/pdfkit).
+
+**[Try it in your browser](https://adawat-ar.github.io/arabic-pdf/)**
 
 ![The same invoice in the same font. Alone, jsPDF drops letters and both libraries put the words in the wrong order. With arabic-pdf every line is right.](docs/before-after.png)
 
@@ -41,6 +43,21 @@ doc.save('invoice.pdf');
 
 `x` is the edge that `align` names. Arabic aligns right unless you say otherwise, so `x` is the right edge.
 
+## jspdf-autotable
+
+Change the import and keep your options:
+
+```js
+import { autoTable } from 'arabic-pdf/autotable';
+
+autoTable(doc, {
+  head: [['الصنف', 'الكمية', 'السعر']],
+  body: [['جهاز (أسود)', 2, '1,250.50 ر.س']],
+});
+```
+
+The font is the document's current font. In an Arabic table the first column is on the right and cells align right; `direction: 'ltr'` turns that off. Spans, styles, hooks and `html` tables work as before. In hooks, `data.column` of a cell that spans columns is its last column. Works with jspdf-autotable 3.8 or later.
+
 ## PDFKit
 
 ```js
@@ -76,14 +93,15 @@ As in `doc.text`, `x` is the left edge of the box and `y` the top of the first l
 ## Limits
 
 - Text is not justified.
-- jsPDF's `html()` and jspdf-autotable draw their own text, so this package can't fix it.
+- jsPDF's `html()` draws its own text, so this package can't fix it.
+- `horizontalPageBreak` does not work in right-to-left autotable tables.
 - Noto Naskh Arabic, Noto Sans Arabic and Noto Nastaliq Urdu look right but search and copy badly, because they build letters from shapes and separate dots. For searchable files use Cairo, Tajawal, Almarai, IBM Plex Sans Arabic or Vazirmatn. With Amiri some readers split a few words.
 - In the browser it adds about 170 kB (gzipped) to the page, mostly the font engine [fontkit](https://github.com/foliojs/fontkit).
 - For pdf-lib use [pdf-lib-arabic](https://github.com/ogcalyps/pdf-lib-arabic). It already does this well.
 
 ## بالعربي
 
-مكتبة تضبط النص العربي والفارسي والأردو في ملفات PDF اللي تسويها بـ jsPDF أو PDFKit: الحروف متصلة، والأرقام والأقواس والكلام الإنجليزي في مكانها، والنص الطويل ينزل على أسطر، والجداول تبدأ من اليمين، والبحث داخل الملف يلقى الكلمات.
+مكتبة تضبط النص العربي والفارسي والأردو في ملفات PDF اللي تسويها بـ jsPDF و jspdf-autotable و PDFKit: الحروف متصلة، والأرقام والأقواس والكلام الإنجليزي في مكانها، والنص الطويل ينزل على أسطر، والجداول تبدأ من اليمين، والبحث داخل الملف يلقى الكلمات.
 
 ## License
 

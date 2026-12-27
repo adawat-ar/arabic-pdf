@@ -13,8 +13,8 @@ jobs:
         include:
           - { node: 22 }
           - { node: 24 }
-          - { node: 24, with: 'jspdf@2.5.2 pdfkit@0.15.0' }
-          - { node: 24, with: 'jspdf@3.0.0 pdfkit@0.17.0' }
+          - { node: 24, with: 'jspdf@2.5.2 jspdf-autotable@3.8.4 pdfkit@0.15.0' }
+          - { node: 24, with: 'jspdf@3.0.0 jspdf-autotable@5.0.2 pdfkit@0.17.0' }
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6

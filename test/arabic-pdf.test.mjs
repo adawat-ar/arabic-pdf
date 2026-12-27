@@ -9,6 +9,8 @@ import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { create } from 'fontkit';
 import { layout } from '../src/layout.js';
 import * as J from '../src/jspdf.js';
+import plugin from 'jspdf-autotable';
+import { autoTable } from '../src/autotable.js';
 import * as K from '../src/pdfkit.js';
 
 const file = name => fileURLToPath(new URL(`fonts/${name}.ttf`, import.meta.url));
@@ -136,4 +138,49 @@ test('a clear error without an Arabic font', () => {
 test('works with require()', () => {
   const require = createRequire(import.meta.url);
   assert.equal(typeof require('../src/jspdf.js').drawText, 'function');
+});
+
+test('autotable: right-to-left columns, spans, wrapping, bold header without a bold font', async () => {
+  const seen = [];
+  const pdf = withJsPdf('cairo', doc => autoTable(doc, {
+    head: [['الصنف', 'الكمية', 'السعر']],
+    body: [
+      ['جهاز ABC-200 (أسود)', 2, '1,250.50 ر.س'],
+      [{ content: 'الإجمالي', colSpan: 2 }, '3,000 ر.س'],
+      [{ content: 'ملاحظات', rowSpan: 2 }, 'يجب سداد المبلغ خلال 30 يوماً من تاريخ الإصدار وفي حال التأخير تضاف رسوم إضافية بنسبة 5% حسب الاتفاقية الموقعة بين الطرفين', 'نهاية'],
+      ['ب', 'ج'],
+    ],
+    didDrawCell: d => seen.push(d.cell.raw?.content ?? d.cell.raw),
+  }));
+  const [items] = await read(pdf);
+  const x = s => find(items, s).x;
+  assert.ok(x('الصنف') > x('الكمية') && x('الكمية') > x('السعر'));
+  assert.ok(x('الإجمالي') > x('3,000'));
+  assert.ok(x('ملاحظات') > x('سداد') && x('سداد') > x('نهاية'));
+  assert.ok(Math.abs(find(items, 'الصنف').y - find(items, 'السعر').y) < 1);
+  assert.ok(seen.includes('الصنف') && seen.includes('ج'));
+});
+
+test('autotable: a wrapped line that starts with a number stays right to left', async () => {
+  let lines;
+  withJsPdf('cairo', doc => autoTable(doc, { body: [['المبلغ المتبقي 350 ريال']], styles: { cellWidth: 95 }, didDrawCell: d => { lines = d.cell.text; } }));
+  assert.ok(lines.length > 1);
+  assert.equal(lines.join(' ').replace(/[\u061C\u200E\u200F]/g, ''), 'المبلغ المتبقي 350 ريال');
+  for (const l of lines.slice(1)) if (/^\d/.test(l)) assert.fail('lost its direction');
+});
+
+test('autotable: English tables with standard fonts come out the same as without this package', () => {
+  const make = f => { const doc = new jsPDF(); doc.setCreationDate(new Date(0)); doc.setFileId('0'.repeat(32)); f(doc, { head: [['Item', 'Price']], body: [['Service', '350'], [{ content: 'Total', colSpan: 2 }]] }); return doc.output(); };
+  assert.equal(make(autoTable), make(plugin.default ?? plugin));
+});
+
+test('autotable: the document gets its own methods back, also after an error', () => {
+  withJsPdf('cairo', doc => {
+    const names = ['text', 'setFont', 'getTextWidth', 'getStringUnitWidth', 'splitTextToSize'], before = names.map(n => doc[n]);
+    autoTable(doc, { body: [['نص']] });
+    assert.throws(() => autoTable(doc, { body: [['نص']], didParseCell: () => { throw new Error('mine'); } }), /mine/);
+    assert.throws(() => autoTable(doc, { body: [['نص']], horizontalPageBreak: true }), /horizontalPageBreak/);
+    assert.deepEqual(names.map(n => doc[n]), before);
+    assert.ok(doc.lastAutoTable.finalY > 0);
+  });
 });
