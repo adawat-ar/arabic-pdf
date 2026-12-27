@@ -1,13 +1,17 @@
 {
   "name": "arabic-pdf",
-  "version": "0.1.1",
-  "description": "Correct Arabic, Persian and Urdu text in PDFs made with jsPDF and PDFKit: joined letters, right order, wrapping and tables",
+  "version": "0.2.0",
+  "description": "Correct Arabic, Persian and Urdu text in PDFs made with jsPDF, jspdf-autotable and PDFKit: joined letters, right order, wrapping and tables",
   "type": "module",
   "sideEffects": false,
   "exports": {
     "./jspdf": {
       "types": "./src/jspdf.d.ts",
       "default": "./src/jspdf.js"
+    },
+    "./autotable": {
+      "types": "./src/autotable.d.ts",
+      "default": "./src/autotable.js"
     },
     "./pdfkit": {
       "types": "./src/pdfkit.d.ts",
@@ -21,7 +25,8 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "demo": "node demo/build.mjs"
   },
   "engines": {
     "node": ">=20.19"
@@ -34,6 +39,7 @@
     "bidi",
     "pdf",
     "jspdf",
+    "jspdf-autotable",
     "pdfkit",
     "invoice",
     "عربي",
@@ -45,7 +51,7 @@
     "type": "git",
     "url": "git+https://github.com/adawat-ar/arabic-pdf.git"
   },
-  "homepage": "https://github.com/adawat-ar/arabic-pdf#readme",
+  "homepage": "https://adawat-ar.github.io/arabic-pdf/",
   "bugs": "https://github.com/adawat-ar/arabic-pdf/issues",
   "dependencies": {
     "bidi-js": "^1.0.3",
@@ -53,6 +59,7 @@
   },
   "peerDependencies": {
     "jspdf": ">=2.5",
+    "jspdf-autotable": ">=3.8",
     "pdfkit": ">=0.15"
   },
   "peerDependenciesMeta": {
@@ -61,10 +68,15 @@
     },
     "pdfkit": {
       "optional": true
+    },
+    "jspdf-autotable": {
+      "optional": true
     }
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
     "pdfjs-dist": "^6.5.438",
     "pdfkit": "^0.21.0"
   }
