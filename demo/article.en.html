@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why Arabic text breaks in search and PDFs, and how to fix it</title>
+<meta name="description" content="Two separate problems break Arabic text in software: spelling variants in search, and letter order in PDF files. Here is what causes each one, a fix you can write yourself, and two open-source libraries.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Why Arabic text breaks in search and PDFs, and how to fix it">
+<meta property="og:description" content="Two separate problems break Arabic text in software: spelling variants in search, and letter order in PDF files. Here is what causes each one, a fix you can write yourself, and two open-source libraries.">
+<meta property="og:image" content="https://adawat-ar.github.io/arabic-pdf/article/before-after.png">
+<meta property="og:url" content="https://adawat-ar.github.io/arabic-pdf/article/en/">
+<link rel="canonical" href="https://adawat-ar.github.io/arabic-pdf/article/en/">
+<link rel="alternate" hreflang="ar" href="https://adawat-ar.github.io/arabic-pdf/article/">
+<link rel="alternate" hreflang="en" href="https://adawat-ar.github.io/arabic-pdf/article/en/">
+<style>
+@font-face { font-family: UI; src: url(../../fonts/ui.ttf); font-weight: 200 700; font-display: swap; }
+:root { --desk: #bccbd3; --edge: #9fb2bc; --ink: #12304a; --soft: #3f5a70; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--desk); color: var(--ink); font: 400 18px/1.95 UI, Tahoma, sans-serif; }
+article { max-width: 780px; margin: 28px auto 56px; padding: 44px 52px 52px; background: #fff; box-shadow: 0 14px 24px -14px rgb(18 48 74 / .55); }
+h1 { font-weight: 600; font-size: clamp(28px, 4.6vw, 42px); line-height: 1.4; margin: 0 0 18px; text-wrap: balance; }
+h2 { font-weight: 600; font-size: 27px; line-height: 1.5; margin: 44px 0 8px; }
+p, ul, ol { margin: 0 0 16px; }
+ul, ol { padding-inline-start: 24px; }
+li { margin-bottom: 6px; }
+a { white-space: nowrap; color: inherit; text-underline-offset: 4px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+code { unicode-bidi: isolate; font: 15px Consolas, Menlo, "Courier New", UI, monospace; background: #e7eef1; padding: 1px 6px; }
+pre { direction: ltr; text-align: left; margin: 0 0 18px; padding: 18px 20px; overflow-x: auto; background: var(--ink); color: #e7eff3; line-height: 1.75; }
+pre code { background: none; padding: 0; }
+bdi { unicode-bidi: isolate; }
+figure { margin: 20px 0; }
+img { width: 100%; height: auto; display: block; }
+figcaption { font-size: 16px; color: var(--soft); padding-top: 8px; }
+.scroll { overflow-x: auto; margin-bottom: 18px; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: start; padding: 9px 12px; border-bottom: 1.5px solid #d5dfe4; vertical-align: top; }
+th { font-weight: 600; border-color: var(--ink); }
+@media (max-width: 820px) { article { margin: 0; padding: 26px 18px 40px; } }
+.other { font-size: 16px; color: var(--soft); }
+</style>
+</head>
+<body>
+<article>
+<p class="other"><a href="../" lang="ar" dir="rtl">اقرأ المقال بالعربية</a></p>
+<h1>Why Arabic text breaks in search and PDFs, and how to fix it</h1>
+<p>A customer named أحمد (Ahmed) is in your database. Someone types احمد and finds nothing. An invoice looks fine on screen, then the PDF comes out with missing letters and the words in the wrong order. These are two different problems. You don't need to read Arabic to fix either of them.</p>
+
+<h2>Search: one word, several spellings</h2>
+<p>Computers compare characters, not words. أ and ا are different characters, and vowel marks are extra characters inside the word. People leave them out all the time, so this is false:</p>
+<pre><code>'<bdi>أحمد</bdi>' === '<bdi>احمد</bdi>'   // false</code></pre>
+<p>The usual fix is to normalize both texts before comparing them. This short version is enough for many projects:</p>
+<pre><code>const clean = text => text
+  .replace(/[\u064B-\u065F\u0670\u0640]/g, '')   // vowel marks
+  .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')   // forms of alef
+  .replace(/\u0649/g, '\u064A')   // alef maqsura becomes ya
+  .replace(/\u0629/g, '\u0647');  // ta marbuta becomes ha
+
+clean('<bdi>أحْمَد</bdi>') === clean('<bdi>احمد</bdi>');   // true</code></pre>
+<p>Two things to watch:</p>
+<ul>
+<li>Keep the original text and show that one. Use the normalized text for search only, because normalizing removes details you can't get back.</li>
+<li>Normalize both sides: what the person typed and what you stored. Doing only one makes matching worse.</li>
+</ul>
+<p>Normalizing doesn't cover everything. People also make typos, mix up letters that sound alike, and type with the keyboard still set to English, so الرياض (Riyadh) arrives as <code>hgvdhq</code>. For those you need matching that tolerates errors, with care: if you allow one wrong letter in short words, قطر (Qatar) equals قطن (cotton).</p>
+
+<h2>PDF: the file doesn't know Arabic</h2>
+<p>A browser orders and joins Arabic letters for you. A PDF stores shapes at fixed positions, so the library that writes the file has three jobs:</p>
+<ol>
+<li><strong>Joining:</strong> pick the right shape for each letter. An Arabic letter changes shape depending on its neighbors.</li>
+<li><strong>Ordering:</strong> Arabic runs right to left, while numbers and English inside it run left to right. The rules are in the Unicode Bidirectional Algorithm.</li>
+<li><strong>Mapping shapes back to letters:</strong> without this, people can't search the file or copy from it.</li>
+</ol>
+<p>jsPDF joins letters with an old set of ready-made character codes. Some modern fonts, such as Cairo, don't include all of them, so letters disappear. PDFKit joins letters well but skips the ordering step.</p>
+<figure><img src="../before-after.png" width="1300" height="672" alt="The same text in jsPDF and PDFKit. Alone, letters are missing or words are out of order. With the three steps applied, the text is correct."><figcaption>Same text, same font. Left: the libraries alone. Right: with all three steps applied.</figcaption></figure>
+
+<h2>The fix that looks right and isn't</h2>
+<p>A common tip is to reverse the string before drawing it. Try that on an invoice:</p>
+<pre><code>[...'<bdi>فاتورة رقم 1024</bdi>'].reverse().join('')   // the number is now 4201</code></pre>
+<p>If you don't read Arabic, the result may look fine, but every number and English name in it is backwards. In an invoice or a contract, a reversed number is worse than a missing letter. Always test with a line that has Arabic, a number, an English word and brackets.</p>
+
+<h2>What to use</h2>
+<div class="scroll"><table>
+<thead><tr><th>You have</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td>Search, or names and answers to compare</td><td>The function above, or <a href="https://github.com/adawat-ar/arabic-match">arabic-match</a> if you need to tolerate errors</td></tr>
+<tr><td>jsPDF, jspdf-autotable or PDFKit</td><td><a href="https://github.com/adawat-ar/arabic-pdf">arabic-pdf</a></td></tr>
+<tr><td>pdf-lib</td><td><a href="https://www.npmjs.com/package/pdf-lib-arabic">pdf-lib-arabic</a>, by another developer. It did well in our tests</td></tr>
+<tr><td>A browser on the server</td><td>Build the page in HTML and print it to PDF from Chrome, which does all three steps</td></tr>
+</tbody></table></div>
+<p>I maintain arabic-match and arabic-pdf. Both are free and open source under the MIT license. arabic-match is available for eleven languages, including JavaScript, Python, PHP, Dart and C#.</p>
+<pre><code>import { isMatch } from 'arabic-match';
+isMatch('<bdi>ظابط</bdi>', '<bdi>ضابط</bdi>');      // true, letters people mix up
+isMatch('hgvdhq', '<bdi>الرياض</bdi>');  // true, wrong keyboard layout
+isMatch('<bdi>قطر</bdi>', '<bdi>قطن</bdi>');        // false, Qatar and cotton
+
+import { drawText } from 'arabic-pdf/jspdf';
+drawText(doc, '<bdi>فاتورة رقم 1024 إلى شركة ABC</bdi>', 555, 60);</code></pre>
+<p>You can try both before installing: <a href="https://adawat-ar.github.io/arabic-match/?en">match Arabic words</a> and <a href="https://adawat-ar.github.io/arabic-pdf/?en">make an Arabic PDF</a>.</p>
+<p>arabic-pdf has limits. It can't fix text drawn by jsPDF's <code>html()</code>, searching inside the file works poorly with the Noto Arabic fonts, and it adds about 170 kB to a web page.</p>
+
+<h2>Send us an example</h2>
+<p>If two words should match and don't, or a line comes out in the wrong order, open an issue on <a href="https://github.com/adawat-ar/arabic-match/issues">arabic-match</a> or <a href="https://github.com/adawat-ar/arabic-pdf/issues">arabic-pdf</a> and paste the text as it is. A real example helps more than any description.</p>
+</article>
+</body>
+</html>
