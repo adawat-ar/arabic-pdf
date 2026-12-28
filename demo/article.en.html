@@ -52,8 +52,8 @@ th { font-weight: 600; border-color: var(--ink); }
 <pre><code>'<bdi>أحمد</bdi>' === '<bdi>احمد</bdi>'   // false</code></pre>
 <p>The usual fix is to normalize both texts before comparing them. This short version is enough for many projects:</p>
 <pre><code>const clean = text => text
-  .replace(/[\u064B-\u065F\u0670\u0640]/g, '')   // vowel marks and stretching
-  .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')   // four forms of alef become one
+  .replace(/[\u064B-\u065F\u0670\u0640]/g, '')   // vowel marks
+  .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')   // forms of alef
   .replace(/\u0649/g, '\u064A')   // alef maqsura becomes ya
   .replace(/\u0629/g, '\u0647');  // ta marbuta becomes ha
 
