@@ -13,7 +13,7 @@ const words = {
     title: 'اكتب عربي وشوفه في ملف PDF', lead: 'مكتبة jsPDF تضيّع حروف وتلخبط الترتيب. arabic-pdf تصلحها. الورقتين تحت ملفات PDF حقيقية، وتتغير وأنت تكتب.',
     examples: 'أمثلة', font: 'الخط', plain: 'jsPDF لوحدها', ours: 'jsPDF مع arabic-pdf', save: 'نزّل ملف PDF',
     use: 'استخدمها في مشروعك', useText: 'هذا الكود اللي يطلع الورقة الصح. تشتغل مع jsPDF و jspdf-autotable و PDFKit، مجانية ومفتوحة المصدر.',
-    copy: 'نسخ', copied: 'انتسخ', foot: 'رخصة MIT. الخطوط من Google Fonts برخصة OFL.', lang: 'English',
+    copy: 'نسخ', copied: 'انتسخ', article: 'لماذا يخرب النص العربي في البحث وملفات PDF، وكيف تصلحه', foot: 'رخصة MIT. الخطوط من Google Fonts برخصة OFL.', lang: 'English',
     tableHint: 'كل سطر صف، وافصل بين الأعمدة بعلامة |', empty: 'اكتب نص عشان يطلع في الورقتين.', cut: 'النص أطول من الورقة، فالباقي ما يظهر هنا.', failed: 'ما قدرنا نسوي الملف. حدّث الصفحة وجرب مرة ثانية.',
     names: { invoice: 'فاتورة', table: 'جدول', letter: 'خطاب', fa: 'فارسي', ur: 'أردو' },
   },
@@ -21,7 +21,7 @@ const words = {
     title: 'Type Arabic and see it in a PDF', lead: 'jsPDF drops letters and mixes up the order. arabic-pdf fixes both. The two sheets below are real PDF files, and they change as you type.',
     examples: 'Examples', font: 'Font', plain: 'jsPDF alone', ours: 'jsPDF with arabic-pdf', save: 'Download the PDF',
     use: 'Use it in your project', useText: 'This code makes the correct sheet. It works with jsPDF, jspdf-autotable and PDFKit, and it is free and open source.',
-    copy: 'Copy', copied: 'Copied', foot: 'MIT license. Fonts from Google Fonts under the OFL.', lang: 'العربية',
+    copy: 'Copy', copied: 'Copied', article: 'Why Arabic text breaks in search and PDFs, and how to fix it', foot: 'MIT license. Fonts from Google Fonts under the OFL.', lang: 'العربية',
     tableHint: 'One row per line. Separate columns with |', empty: 'Type some text to fill the two sheets.', cut: 'The text is longer than the sheet, so the rest is not shown here.', failed: 'The PDF could not be made. Reload the page and try again.',
     names: { invoice: 'Invoice', table: 'Table', letter: 'Letter', fa: 'Persian', ur: 'Urdu' },
   },
@@ -114,6 +114,7 @@ function speak(next) {
   lang = next; const t = words[lang];
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = t[e.dataset.t];
+  $('article').href = lang === 'ar' ? 'article/' : 'article/en/';
   $('lang').textContent = t.lang; $('lang').lang = lang === 'ar' ? 'en' : 'ar';
   $('samples').replaceChildren(...Object.keys(samples).map(key => Object.assign(document.createElement('button'), { type: 'button', textContent: t.names[key], onclick: () => pick(key) })));
   [...$('samples').children].forEach((b, i) => { b.dataset.key = Object.keys(samples)[i]; b.setAttribute('aria-pressed', b.dataset.key === sample); });
